@@ -6,13 +6,13 @@ import { SubtrackDefinition } from "../../../../domain/entities/TrackDefinition"
 import { getKeys, isElementOfUnion } from "../../../../utils/ts-utils";
 import { subtracks } from "../definitions";
 
-/* Examples:
+/* Examples
 
     - deepres, mapq, fscq:
-        http://3dbionotes.cnb.csic.es/ws/lrs/pdbAnnotFromMap/all/6zow/A/?format=json
+        http://3dbionotes.cnb.csic.es/bws/api/pdbAnnotFromMap/all/6zow/A/?format=json
 
     - mapq, monores:
-        http://3dbionotes.cnb.csic.es/ws/lrs/pdbAnnotFromMap/all/7bv1/A/
+        http://3dbionotes.cnb.csic.es/bws/api/pdbAnnotFromMap/all/7bv1/A/
 */
 
 export type PdbAnnotations = PdbAnnotation[];

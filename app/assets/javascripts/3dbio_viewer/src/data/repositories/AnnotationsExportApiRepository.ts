@@ -43,7 +43,7 @@ export class AnnotationsExportApiRepository implements AnnotationsExportReposito
         const nameUrls = _.compact([
             [`pdb-experiment-${pdbId}`, `${ebiBaseUrl}/pdbe/api/pdb/entry/experiment/${pdbId}`],
             [`pdb-publications-${pdbId}`, `${ebiBaseUrl}/pdbe/api/pdb/entry/publications/${pdbId}`],
-            [`pdb-annotations-${pdbId}-${chainId}`, `${bioUrl}/ws/lrs/pdbAnnotFromMap/all/${pdbId}/${chainId}/?format=json`],
+            [`pdb-annotations-${pdbId}-${chainId}`, `${bioUrl}/bws/api/pdbAnnotFromMap/all/${pdbId}/${chainId}/?format=json`],
             [`coverage-${pdbId}-${chainId}`, `${bioUrl}/api/alignments/Coverage/${pdbId}${chainId}`],
             [`pdb-redo-${pdbId}`, `${bioUrl}/api/annotations/PDB-REDO/${pdbId}`],
             [`molprobity-${pdbId}`, `${bioUrl}/compute/molprobity/${pdbId}`],

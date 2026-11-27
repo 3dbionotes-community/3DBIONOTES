@@ -216,7 +216,7 @@ function getData(options: PdbOptions): FutureData<Partial<Data>> {
     const { proteinId, pdbId, chainId } = options;
     const { bionotes: bioUrl, ebi: ebiBaseUrl } = routes;
     const ebiProteinsApiUrl = `${ebiBaseUrl}/proteins/api`;
-    const pdbAnnotUrl = `${bioUrl}/ws/lrs/pdbAnnotFromMap`;
+    const pdbAnnotUrl = `${bioUrl}/bws/api/pdbAnnotFromMap`;
 
     const pdbEmdbsEmValidations = getJSON<PdbEmdbMapping>(`${emdbsFromPdbUrl}/${pdbId}`).flatMap(
         pdbEmdbMapping => {
