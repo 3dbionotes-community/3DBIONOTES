@@ -55,7 +55,6 @@
 //= link webserver/collapse.js
 //= link webserver/ekko-lightbox.min.js
 //= link webserver/lightbox.js
-//= link covid19.js
 
 //= link webserver/viewer.css
 //= link application.css
