@@ -6,7 +6,7 @@ import { Future } from "../../../utils/future";
 import { getTotalFeaturesLength } from "../../../domain/entities/Track";
 import { debugVariable } from "../../../utils/debug";
 import { getEmValidationFragments, PdbAnnotations } from "./tracks/em-validation";
-import { EbiVariation, GenomicVariantsCNCBResponse, getVariants } from "./tracks/variants";
+import { EbiVariation, getVariants } from "./tracks/variants";
 import { getPhosphiteFragments, PhosphositeUniprot } from "./tracks/phosphite";
 import { Features, getFeatureFragments } from "./tracks/feature";
 import { Coverage, getStructureCoverageFragments } from "./tracks/structure-coverage";
@@ -78,7 +78,6 @@ interface Data {
     molprobity: MolprobityResponse;
     antigenic: AntigenicResponse;
     mutagenesis: MutagenesisResponse;
-    genomicVariantsCNCB: GenomicVariantsCNCBResponse;
     ligands: PdbLigandsResponse;
 }
 
@@ -102,7 +101,7 @@ export class ApiPdbRepository implements PdbRepository {
         const { proteinId, pdbId, chainId, structAsymId } = options;
 
         const variants = proteinId
-            ? getVariants(data.ebiVariation, data.mutagenesis, data.genomicVariantsCNCB, proteinId)
+            ? getVariants(data.ebiVariation, data.mutagenesis, proteinId)
             : undefined;
 
         const proteinFragments = proteinId
@@ -289,7 +288,6 @@ function getData(options: PdbOptions): FutureData<Partial<Data>> {
         molprobity: getJSON(`${bioUrl}/compute/molprobity/${pdbId}`),
         antigenic: onF(proteinId, proteinId => getJSON(`${ebiProteinsApiUrl}/antigen/${proteinId}`)),
         mutagenesis: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/biomuta/Uniprot/${proteinId}`)),
-        genomicVariantsCNCB: onF(proteinId, proteinId => getJSON(`${bioUrl}/ws/lrs/features/variants/Genomic_Variants_CNCB/${proteinId}/`)),
         ligands,
     };
 

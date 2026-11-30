@@ -81,26 +81,6 @@ export interface EbiVariationFeature {
     sourceType: string; // "large_scale_study" | "mixed" | "uniprot";
 }
 
-export type GenomicVariantsCNCBResponse = { features: GenomicVariantsAnnotation[] };
-
-export interface GenomicVariantsAnnotation {
-    type: "VARIANT";
-    mutationType: string;
-    sourceType: KeywordSource;
-    mutationEffect: string;
-    begin: number;
-    end: number;
-    wildType: string;
-    alternativeSequence: string;
-    numberOfViruses: number;
-    reportedProtChange: string;
-    genomicPosition: number;
-    originalGenomic: string;
-    newGenomic: string;
-    evidenceLevel: string;
-    xrefs: ApiEvidenceSource[];
-}
-
 const keywordsFromSourceType: Record<string, Keyword[]> = {
     large_scale_study: ["large_scale_studies"],
     uniprot: ["uniprot"],
@@ -122,13 +102,11 @@ interface Info {
 
 type Source =
     | { type: "ebi"; info: Info; annotation: EbiVariationFeature }
-    | { type: "muta"; info: Info; annotation: MutagenesisAnnotation }
-    | { type: "genomic"; info: Info; annotation: GenomicVariantsAnnotation };
+    | { type: "muta"; info: Info; annotation: MutagenesisAnnotation };
 
 export function getVariants(
     ebiVariation: Maybe<EbiVariation>,
     mutagenesis: Maybe<MutagenesisResponse>,
-    genomicVariants: Maybe<GenomicVariantsCNCBResponse>,
     proteinId: ProteinId
 ): Variants {
     const annotations = _.concat<Source>(
@@ -144,11 +122,6 @@ export function getVariants(
         (mutagenesis || []).map(a => ({
             type: "muta" as const,
             info: { variant: a.variation, wildType: a.original, position: a.start },
-            annotation: a,
-        })),
-        (genomicVariants?.features || []).map(a => ({
-            type: "genomic" as const,
-            info: { variant: a.alternativeSequence, wildType: a.wildType, position: a.begin },
             annotation: a,
         }))
     );
@@ -176,16 +149,10 @@ export function getVariants(
                     .compact()
                     .value();
 
-                const genomicAnnotation = _(group)
-                    .map(o => (o.type === "genomic" ? o.annotation : undefined))
-                    .compact()
-                    .first();
-
                 const isDisease = !_.isEmpty(mutaAnnotations);
                 const consequence = getConsequence({
                     variant,
                     ebiAnnotation,
-                    genomicAnnotation,
                     mutaAnnotations,
                 });
 
@@ -198,8 +165,8 @@ export function getVariants(
                     start: position.toString(),
                     end: position.toString(),
                     association: isDisease ? associationWithDisease : [],
-                    keywords: getKeywords({ ebiAnnotation, genomicAnnotation, consequence }),
-                    info: getInfo({ proteinId, ebiAnnotation, mutaAnnotations, genomicAnnotation }),
+                    keywords: getKeywords({ ebiAnnotation, consequence }),
+                    info: getInfo({ proteinId, ebiAnnotation, mutaAnnotations }),
                 };
             }
         ),
@@ -211,7 +178,6 @@ const associationWithDisease = [{ disease: true }];
 const sourceTypeFromEbiAnnotation: Record<string, KeywordSource> = {
     uniprot: "uniprot",
     large_scale_study: "large_scale_studies",
-    cncb: "cncb",
 };
 
 const translations = getTranslations();
@@ -220,20 +186,17 @@ function getInfo(options: {
     proteinId: ProteinId;
     ebiAnnotation: Maybe<EbiVariationFeature>;
     mutaAnnotations: MutagenesisAnnotation[];
-    genomicAnnotation: Maybe<GenomicVariantsAnnotation>;
 }): InfoItem[] {
-    const { proteinId, ebiAnnotation, genomicAnnotation, mutaAnnotations } = options;
+    const { proteinId, ebiAnnotation, mutaAnnotations } = options;
 
-    const mainAnnotation = genomicAnnotation || ebiAnnotation;
-
-    const sourceType = mainAnnotation
-        ? sourceTypeFromEbiAnnotation[mainAnnotation.sourceType]
+    const sourceType = ebiAnnotation
+        ? sourceTypeFromEbiAnnotation[ebiAnnotation.sourceType]
         : undefined;
 
     const firstMutation = _.first(mutaAnnotations);
 
-    const mutation = mainAnnotation
-        ? { from: mainAnnotation.wildType, to: mainAnnotation.alternativeSequence }
+    const mutation = ebiAnnotation
+        ? { from: ebiAnnotation.wildType, to: ebiAnnotation.alternativeSequence }
         : firstMutation
         ? { from: firstMutation.original, to: firstMutation.variation }
         : undefined;
@@ -262,7 +225,7 @@ function getInfo(options: {
 
     const diseases = _.uniqWith(diseasesAll, _.isEqual);
     const evidences = getEvidencesFromApiEvidence(ebiAnnotation?.evidences || [], proteinId);
-    const crossReferences = getCrossReferencesAsContents(mainAnnotation?.xrefs);
+    const crossReferences = getCrossReferencesAsContents(ebiAnnotation?.xrefs);
 
     return _.compact([
         sourceType
@@ -290,10 +253,7 @@ function getInfo(options: {
             : null,
 
         ...(!_.isEmpty(crossReferences)
-            ? _.compact([
-                  genomicAnnotation ? { title: i18n.t("CNCB") } : null,
-                  { title: i18n.t("Cross-references"), contents: crossReferences },
-              ])
+            ? [{ title: i18n.t("Cross-references"), contents: crossReferences }]
             : []),
 
         ...(!_.isEmpty(diseases) ? [{ title: i18n.t("Disease Association") }, ...diseases] : []),
@@ -314,13 +274,11 @@ function getCrossReferencesAsContents(xrefs: Maybe<ApiEvidenceSource[]>): Conten
 function getConsequence(options: {
     variant: string;
     ebiAnnotation: Maybe<EbiVariationFeature>;
-    genomicAnnotation: Maybe<GenomicVariantsAnnotation>;
     mutaAnnotations: MutagenesisAnnotation[];
 }): Maybe<KeywordConsequence> {
-    const { variant, ebiAnnotation, genomicAnnotation, mutaAnnotations } = options;
-    const mainAnnotation = genomicAnnotation || ebiAnnotation;
+    const { variant, ebiAnnotation, mutaAnnotations } = options;
     const isDisease = !_.isEmpty(mutaAnnotations);
-    const isReviewed = mainAnnotation && ["uniprot", "mixed"].includes(mainAnnotation.sourceType);
+    const isReviewed = ebiAnnotation && ["uniprot", "mixed"].includes(ebiAnnotation.sourceType);
     const isOther = variant === "*";
 
     if (isOther) {
@@ -336,15 +294,13 @@ function getConsequence(options: {
 
 function getKeywords(options: {
     ebiAnnotation: Maybe<EbiVariationFeature>;
-    genomicAnnotation: Maybe<GenomicVariantsAnnotation>;
     consequence: Maybe<KeywordConsequence>;
 }): Keyword[] {
-    const { ebiAnnotation, genomicAnnotation, consequence } = options;
-    const mainAnnotation = genomicAnnotation || ebiAnnotation;
+    const { ebiAnnotation, consequence } = options;
 
-    const sourceKeywords = mainAnnotation
-        ? keywordsFromSourceType[mainAnnotation.sourceType] || []
+    const sourceKeywords = ebiAnnotation
+        ? keywordsFromSourceType[ebiAnnotation.sourceType] || []
         : [];
 
-    return _.compact([consequence, genomicAnnotation ? "cncb" : null, ...sourceKeywords]);
+    return _.compact([consequence, ...sourceKeywords]);
 }

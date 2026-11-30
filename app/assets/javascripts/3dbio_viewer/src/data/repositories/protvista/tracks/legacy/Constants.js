@@ -33,15 +33,7 @@ var uniprotSources = [
         category: "ANTIGEN",
     },
 ];
-var otherSources = [
-    {
-        url: "/ws/lrs/features/variants/Genomic_Variants_CNCB/{ID}/",
-        source: "CNCB",
-        category: "VARIATION",
-        replace: true,
-    },
-];
-var allSources = [].concat(uniprotSources, otherSources);
+var allSources = [].concat(uniprotSources);
 var externalSource;
 var allCategories = Config.categories;
 var allTrackNames = Config.trackNames;
