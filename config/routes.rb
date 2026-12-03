@@ -13,9 +13,8 @@ Rails.application.routes.draw do
   post '/network/build' => 'main#network_build'
   get '/network/restore/:job_id' => 'main#network_restore'
   post '/chain_mapping' => 'main#chain_mapping'
-  post '/programmatic/upload' => 'post_request#upload'
-  get '/programmatic/fetch' => 'post_request#fetch'
-  get '/programmatic/autofetch' => 'post_request#fetch'
+  #get '/programmatic/fetch' => 'post_request#fetch'
+  #get '/programmatic/autofetch' => 'post_request#fetch'
   get '/programmatic/get/:id' => 'post_request#browse'
   get '/chain_mapping' => 'main#chain_mapping'
   # END
