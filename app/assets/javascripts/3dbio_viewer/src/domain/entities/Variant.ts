@@ -27,7 +27,7 @@ export type Keyword = KeywordSource | KeywordConsequence;
 
 export type KeywordConsequence = "disease" | "predicted" | "nonDisease" | "other";
 
-export type KeywordSource = "uniprot" | "large_scale_studies" | "cncb";
+export type KeywordSource = "uniprot" | "large_scale_studies";
 
 export interface VariantFilter {
     name: string;
@@ -92,11 +92,6 @@ export const variantsFiltersConfig: VariantFilterConfig[] = [
         name: "large_scale_studies",
         type: "source",
         items: [{ label: "Large scale studies", color: "#808080" }],
-    },
-    {
-        name: "cncb",
-        type: "source",
-        items: [{ label: "CNCB", color: "#808080" }],
     },
 ];
 

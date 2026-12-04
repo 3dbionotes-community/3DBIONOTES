@@ -210,7 +210,7 @@ export const trackDefinitions = {
             {
                 id: "variants" as const,
                 name: i18n.t("Variants"),
-                source: "Uniprot, BioMutaDB, Ensembl, CNCB, Large scale studies",
+                source: "Uniprot, BioMutaDB, Ensembl, Large scale studies",
             },
         ],
     }),

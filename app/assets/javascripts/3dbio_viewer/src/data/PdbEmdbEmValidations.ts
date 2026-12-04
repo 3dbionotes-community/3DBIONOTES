@@ -19,7 +19,7 @@ function getEmvResponse<T>(codec: Codec<T>) {
 }
 
 const localResolutionConsensusC = Codec.interface({
-    sampling: number, //should be removed
+    sampling: optional(number), //missing when the entry has no EMV stats JSON
     threshold: number,
     metrics: array(
         oneOf([

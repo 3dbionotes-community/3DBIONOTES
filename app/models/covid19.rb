@@ -10,7 +10,7 @@ class Covid19
       {
         name: "7MSW + EMD-23970",
         description: "NSP2: Although its function is still unknown, NSP2 has been involved in several viral processes. Its highly-conserved Zn2+ binding site suggests that nsp2 binds RNA. It also seems to interact with host infected cell endosomes through cytoskeletal elements and with modulators of translation. ",
-        image_url: "images/entries/7msw.png",
+        image_url: "/images/entries/7msw.png",
         query_url: "/ws/viewer/#/7msw+EMD-23970"
       },
       {
@@ -58,7 +58,7 @@ class Covid19
       {
         name: "7C2K + EMD-30275",
         description: "NSP7: As cofactor of NSP12, NSP7 contributes to accomodate the template-product RNA, together with NSP8, in the RNA-dependent RNA polymerase (RdRp) catalytic complex.",
-        image_url: "images/entries/7c2k.png",
+        image_url: "/images/entries/7c2k.png",
         query_url: "/ws/viewer/#/7c2k+EMD-30275"
       },
       {
@@ -100,13 +100,13 @@ class Covid19
       {
         name: "6VSB + EMD-21375",
         description: "Spike: Decorating surface glycoprotein that protrudes from the viral outer membrane. Several conformational changes allow its interaction with the host receptor ACE2 and membrane fusion, thus initiating the infection.",
-        image_url: "images/entries/6vsb.png",
+        image_url: "/images/entries/6vsb.png",
         query_url: "/ws/viewer/#/6vsb+EMD-21375"
       },
       {
         name: "6XDC + EMD-22136",
         description: "ORF3: As a viroporin, ORF3 forms cellular dimeric nonselective Ca2+ permeable cation channels that become active by oligomerizing into tetramers or higher-order oligomers. This channel activity in cells could be relevant to promote viral maturation through inhibition of autophagy and disruption of lysosomes.",
-        image_url: "images/entries/6xcd.png",
+        image_url: "/images/entries/6xcd.png",
         query_url: "/ws/viewer/#/6xdc+EMD-22136"
       },
       {
@@ -148,273 +148,9 @@ class Covid19
       {
         name: "7KDT + EMD-22829",
         description: "ORF9b: The gene encoding this small protein overlaps the N gene. ORF9b protein interacts and blocks the substrate binding site of the host Tom70, import receptor of the translocase from the mitochondrial outer membrane (TOM) complex, involved in the activation of the mitochondrial antiviral signaling leading to apoptosis upon viral infection. In addition, ORF9b may modulate interferon and apoptosis signaling avoiding the interaction between Tom70 and Hsp70 and Hsp90 chaperones.",
-        image_url: "images/entries/7kdt.png",
+        image_url: "/images/entries/7kdt.png",
         query_url: "/ws/viewer/#/7kdt+EMD-22829"
       },
     ]
-  end
-
-  def self.proteins_data
-    load_data
-  end
-
-  private
-
-  def self.get_pdb_redo_links(title, style, pdb_key, hash, keys)
-    entries0 = hash && keys ? (hash.dig(*keys) || []) : []
-    entries = entries0.is_a?(Hash) ? [entries0] : entries0
-
-    with_indexes(entries, title).map do |entry, title_indexed|
-      name, = entry.values_at("name")
-      external_url = "https://pdb-redo.eu/db/#{name}"
-      {
-        title: title_indexed,
-        name: name,
-        style: style,
-        # query_url: "/ws/viewer/#/PDB-REDO-#{pdb_key}&viewer_type=ngl&button=#query",
-        query_url: "/pdb_redo/#{pdb_key}",
-        external_url: external_url,
-        check: external_url,
-      }
-    end
-  end
-
-  def self.with_indexes(entries, title)
-    append_index = entries.size > 1
-    entries.map.with_index(1) { |entry, idx| [entry, append_index ? "#{title} (#{idx})" : title] }
-  end
-
-  def self.get_isolde_links(title, style, pdb_key, hash, keys)
-    return [] unless hash && keys
-    entries = hash.dig(*keys) || []
-
-    with_indexes(entries, title).map do |entry, title_indexed|
-      entry_name, uuid = entry.values_at("name", "uuid")
-      {
-        title: title_indexed,
-        name: entry_name,
-        style: style,
-        query_url: "/isolde/#{pdb_key}/#{entry_name}",
-      }
-    end
-  end
-
-  def self.get_refmac_links(title, style, pdb_key, hash, keys)
-    return [] unless hash && keys
-    entries = hash.dig(*keys) || []
-
-    with_indexes(entries, title).map do |entry, title_indexed|
-      entry_name, uuid = entry.values_at("name", "uuid")
-      {
-        title: title_indexed,
-        name: entry_name,
-        style: style,
-        query_url: "/refmac/#{pdb_key}/#{entry_name}",
-      }
-    end
-  end
-
-  def self.get_related_keys(data)
-    case
-    when data.is_a?(Array)
-      data
-    when data.is_a?(Hash)
-      data.keys
-    else
-      []
-    end
-  end
-
-  def self.to_hash(entries)
-    entries.is_a?(Hash) ? entries : entries.map { |key| [key, {}] }.to_h.sort
-  end
-
-  def self.parse_pdb(protein, keys)
-    entries = protein.dig(*keys) || []
-    items = []
-    pockets = {}
-    to_hash(entries).each do |pdb_key, pdb_hash|
-      items.push({
-        name: pdb_key,
-        description: pdb_hash["description"],
-        query_url: "/ws/viewer/#/#{pdb_key}&viewer_type=ngl&button=#query",
-        image_url: "https://www.ebi.ac.uk/pdbe/static/entry/#{pdb_key}_deposited_chain_front_image-800x800.png",
-        external: {text: "EBI", url: "https://www.ebi.ac.uk/pdbe/entry/pdb/#{pdb_key}"},
-        api: "https://www.ebi.ac.uk/pdbe/api/pdb/entry/summary/#{pdb_key}",
-        type: 'pdb',
-        related: get_related_keys(pdb_hash["emdbs"]),
-        pockets: pdb_hash.key?("pockets") ? pdb_hash["pockets"].map { |pocket| pocket['id']} : [],
-        experiment: keys.last,
-        links: [
-          *get_pdb_redo_links("PDB-Redo", :turq, pdb_key, pdb_hash, ["validation", "pdb-redo"]),
-          *get_isolde_links("Isolde", :cyan, pdb_key, pdb_hash, ["validation", "isolde"]),
-          *get_refmac_links("Refmac", :blue_gray, pdb_key, pdb_hash, ["validation", "refmac"]),
-        ],
-      })
-
-      if pdb_hash.key?("pockets")
-        pdb_hash["pockets"].each do |pocket|
-          id = pocket['id']
-          bindingSiteScore = pocket['bindingSiteScore']
-          pockets[id] = bindingSiteScore
-        end
-      end
-    end
-    return items.compact, pockets
-  end
-
-  def self.parse_emdb(protein, keys)
-    entries = protein.dig(*keys) || []
-    to_hash(entries).map do |emdb_key, emdb_hash|
-      code = emdb_key.split("-")[1]
-      {
-        name: emdb_key,
-        description: emdb_hash["description"],
-        query_url: "/ws/viewer/#/#{emdb_key}&viewer_type=ngl&button=#query",
-        image_url: "https://www.ebi.ac.uk/pdbe/static/entry/#{emdb_key}/400_#{code}.gif",
-        related: get_related_keys(emdb_hash["pdbs"] || emdb_hash["pdb"]),
-        external: {text: "EBI", url: "https://www.ebi.ac.uk/pdbe/entry/emdb/#{emdb_key}"},
-        api: "https://www.ebi.ac.uk/pdbe/api/emdb/entry/summary/#{emdb_key}",
-        type: 'emdb',
-        links: [],
-      }
-    end
-  end
-
-  def self.parse_swiss_model(protein, keys)
-    entries = protein.dig(*keys) || []
-    entries.map do |entry|
-      project, model, description = entry.values_at("project", "model", "description")
-      {
-        name: "#{project}-#{model}",
-        description: ["project: #{project}", "model: #{model}", description].compact.join(" | "),
-        # query_url: "/ws/viewer/#/SWISSMODEL-#{protein['uniprotAccession'][0]}-#{project}-#{model}&viewer_type=ngl&button=#query",
-        query_url: "/models/#{protein['uniprotAccession'][0]}/#{keys[1]}/#{project}-#{model}",
-        image_url: "https://swissmodel.expasy.org/interactive/#{project}/models/#{model}.png",
-        external: {text: "SWISS-MODEL", url: "https://swissmodel.expasy.org/interactive/#{project}/models/#{model}"},
-        links: [],
-      }
-    end
-  end
-
-  def self.parse_alphafold(protein, keys)
-    entries = protein.dig(*keys) || []
-    entries.map do |entry|
-      name, uuid, description = entry.values_at("name", "uuid", "description")
-      {
-        name: name,
-        description: description,
-        query_url: "/models/#{protein['uniprotAccession'][0]}/#{keys[1]}/#{name}",
-        image_url: "/AlphaFold_logo.png",
-        external: {text: "AlphaFold", url: "https://deepmind.com/research/open-source/computational-predictions-of-protein-structures-associated-with-COVID-19"},
-        links: [],
-      }
-    end
-  end
-
-  def self.parse_bsm_arc(protein, keys)
-    entries = protein.dig(*keys) || []
-    entries.map do |entry|
-      model, = entry.values_at("model")
-      {
-        name: "#{model}",
-        query_url: "/models/#{protein['uniprotAccession'][0]}/#{keys[1]}/#{model}",
-        external: {text: "BSM-Arc", url: "https://bsma.pdbj.org/entry/15"},
-        links: [],
-      }
-    end
-  end
-
-  def self.parse_db_with_experiments(protein, keys)
-    entries = protein.dig(*keys) || []
-
-    experiments = []
-    items = []
-    pockets = {}
-
-    entries.each do |key,value|
-      if key == 'EMDB'
-        items = items + parse_emdb(protein, [*keys, "EMDB"])
-      else
-        new_items, pdb_pockets = parse_pdb(protein, [*keys, key])
-        if new_items.size > 0 
-          items = items + new_items
-          experiments.push(key)
-          pockets.merge!(pdb_pockets)
-        end
-      end
-    end
-    return items, experiments, pockets
-    
-  end
-
-  def self.parse_db(protein, keys)
-    parse_pdb(protein, [*keys, "PDB"]) + parse_emdb(protein, [*keys, "EMDB"])
-  end
-
-  def self.load_data
-    json_path = File.join(__dir__, "../data/cv-data.json")
-    data = JSON.parse(open(json_path).read)
-    get_proteins_data(data["SARS-CoV-2 Proteome"])
-  end
-
-  def self.card(name, items, experiments = [], pockets = [])
-    items.present? ? {name: name, items: items, experiments: experiments, pockets: pockets, subsections: []} : nil
-  end
-
-  def self.card_wrapper(name, subsections)
-    subsections2 = subsections.compact.map { |subsection| subsection.merge(parent: name) }
-    subsections2.size > 0 ? {name: name, items: [], experiments: [], pockets: [], subsections: subsections2} : nil
-  end
-
-  def self.get_relations(proteins)
-    items = {}
-    relations_base = proteins.each do |protein|
-      protein[:sections].each do |section|
-        section[:items].each do |item|
-          key = item[:name] + "-" + protein[:name] + "-" + section[:name].parameterize
-          items[key] = {protein: protein[:name], experiment: item[:experiment], pockets: item[:pockets]}
-        end
-        subsection_items = section[:subsections].flat_map do |subsection|
-          subsection[:items].each do |item|
-            key = item[:name] + "-" + protein[:name] + "-" + subsection[:name].parameterize
-            items[key] = {protein: protein[:name], experiment: item[:experiment], pockets: item[:pockets]}
-          end
-        end
-      end
-    end
-
-    return items
-  end
-
-  def self.get_proteins_data(proteins_raw)
-    proteins = proteins_raw.map do |name, protein|
-      {
-        name: name,
-        names: protein["names"],
-        description: protein["description"],
-        polyproteins: protein["uniprotAccession"],
-        sections: [
-          card("PDB", *parse_pdb(protein, ["PDB"])),
-          card("EMDB", parse_emdb(protein, ["EMDB"])),
-          card_wrapper("Interactions", [
-            card("Protein-Protein Interactions", *parse_db_with_experiments(protein, ["Interactions", "P-P-Interactions"])),
-            card("Ligands", *parse_db_with_experiments(protein, ["Interactions", "Ligands"])),
-          ]),
-          card_wrapper("Related", [
-            card("SARS-CoV", *parse_db_with_experiments(protein, ["Related", "SARS-CoV"])),
-            card("Other", *parse_db_with_experiments(protein, ["Related", "OtherRelated"]))
-          ]),
-          card_wrapper("Computational Models", [
-            card("Swiss Model", parse_swiss_model(protein, ["CompModels", "swiss-model"])),
-            card("AlphaFold", parse_alphafold(protein, ["CompModels", "AlphaFold"])),
-            card("BSM-Arc", parse_bsm_arc(protein, ["CompModels", "BSM-Arc"])),
-          ]),
-
-        ].compact,
-      }
-    end
-
-    {proteins: proteins, relations: get_relations(proteins)}
   end
 end

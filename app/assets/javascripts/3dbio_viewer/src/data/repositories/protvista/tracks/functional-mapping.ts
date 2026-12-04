@@ -15,7 +15,6 @@ export type Cv19Track =
     | Cv19FunctionalMappingLigandsTrack
     | Cv19FunctionalMappingPPITrack
     | Cv19DiamondDrugScreeningTrack;
-//| Cv19GenomicVariantsTrack;
 
 export interface Cv19BaseTrack {
     visualization_type?: "variants";
