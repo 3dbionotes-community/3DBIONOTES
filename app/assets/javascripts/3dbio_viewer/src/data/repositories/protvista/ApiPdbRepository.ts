@@ -24,8 +24,7 @@ import { getInterproDomainFragments, InterproAnnotations } from "./tracks/interp
 import { ElmdbUniprot, getElmdbUniprotFragments } from "./tracks/elmdb";
 import { getJSON, getValidatedJSON, getXML, RequestError } from "../../request-utils";
 import { DbPtmAnnotations, getDbPtmFragments } from "./tracks/db-ptm";
-import { getMolprobityFragments, MolprobityResponse } from "./molprobity";
-import { AntigenicResponse, getAntigenicFragments } from "./tracks/antigenic";
+import { getMolprobityFragments, MolprobityResponse, UniprotSegmentsResponse } from "./molprobity";import { AntigenicResponse, getAntigenicFragments } from "./tracks/antigenic";
 import { Variants } from "../../../domain/entities/Variant";
 import { emdbsFromPdbUrl, getEmdbsFromMapping, PdbEmdbMapping } from "../mapping";
 import { MutagenesisResponse } from "./tracks/mutagenesis";
@@ -76,6 +75,7 @@ interface Data {
     pdbMolecules: PdbMolecules;
     elmdbUniprot: ElmdbUniprot;
     molprobity: MolprobityResponse;
+    uniprotSegments: UniprotSegmentsResponse;
     antigenic: AntigenicResponse;
     mutagenesis: MutagenesisResponse;
     ligands: PdbLigandsResponse;
@@ -147,9 +147,15 @@ export class ApiPdbRepository implements PdbRepository {
             ),
             pdbRedoFragments: on(data.pdbRedo, pdbRedo => getPdbRedoFragments(pdbRedo, chainId)),
             epitomesFragments: on(data.iedb, getEpitomesFragments),
-            molprobityFragments: on(data.molprobity, molprobity =>
-                getMolprobityFragments(molprobity, chainId)
-            ),
+            molprobityFragments: proteinId
+                ? on(data.molprobity, molprobity =>
+                      getMolprobityFragments(molprobity, data.uniprotSegments, {
+                          pdbId,
+                          proteinId,
+                          structAsymId,
+                      })
+                  )
+                : undefined,
             nmrFragments: on(data.nmrTargets, nmr => getNMRSubtrack(nmr)),
         };
 
@@ -263,31 +269,64 @@ function getData(options: PdbOptions): FutureData<Partial<Data>> {
     // Move URLS to each track module?
     //prettier-ignore
     const data$: DataRequests = {
-        uniprot: onF(proteinId, proteinId => getXML(`${routes.uniprot}/uniprotkb/${proteinId}.xml`)),
+        uniprot: onF(proteinId, proteinId =>
+            getXML(`${routes.uniprot}/uniprotkb/${proteinId}.xml`)
+        ),
         nmrTargets,
         pdbEmdbsEmValidations,
-        features: onF(proteinId, proteinId => getJSON(`${ebiProteinsApiUrl}/features/${proteinId}`)),
-        cv19Tracks: onF(proteinId, proteinId => getJSON(`${bioUrl}/cv19_annotations/${proteinId}_annotations.json`)),
+        features: onF(proteinId, proteinId =>
+            getJSON(`${ebiProteinsApiUrl}/features/${proteinId}`)
+        ),
+        cv19Tracks: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/cv19_annotations/${proteinId}_annotations.json`)
+        ),
         pdbAnnotations: getJSON(`${pdbAnnotUrl}/all/${pdbId}/${chainId}/?format=json`),
         pdbPublications,
         coverage: getJSON(`${bioUrl}/api/alignments/Coverage/${pdbId}${chainId}`),
         pdbSummary: getJSON(`${ebiBaseUrl}/pdbe/api/pdb/entry/summary/${pdbId}`),
-        ebiVariation: onF(proteinId, proteinId => getJSON(`${ebiProteinsApiUrl}/variation/${proteinId}`)),
-        mobiUniprot: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/mobi/Uniprot/${proteinId}`)),
-        phosphositeUniprot: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/Phosphosite/Uniprot/${proteinId}`)),
-        dbPtm: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/dbptm/Uniprot/${proteinId}`)),
-        pfamAnnotations: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/Pfam/Uniprot/${proteinId}`)),
-        smartAnnotations: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/SMART/Uniprot/${proteinId}`)),
-        interproAnnotations: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/interpro/Uniprot/${proteinId}`)),
-        proteomics: onF(proteinId, proteinId => getJSON(`${ebiProteinsApiUrl}/proteomics/${proteinId}`)),
+        ebiVariation: onF(proteinId, proteinId =>
+            getJSON(`${ebiProteinsApiUrl}/variation/${proteinId}`)
+        ),
+        mobiUniprot: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/mobi/Uniprot/${proteinId}`)
+        ),
+        phosphositeUniprot: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/Phosphosite/Uniprot/${proteinId}`)
+        ),
+        dbPtm: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/dbptm/Uniprot/${proteinId}`)
+        ),
+        pfamAnnotations: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/Pfam/Uniprot/${proteinId}`)
+        ),
+        smartAnnotations: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/SMART/Uniprot/${proteinId}`)
+        ),
+        interproAnnotations: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/interpro/Uniprot/${proteinId}`)
+        ),
+        proteomics: onF(proteinId, proteinId =>
+            getJSON(`${ebiProteinsApiUrl}/proteomics/${proteinId}`)
+        ),
         pdbRedo: getJSON(`${bioUrl}/api/annotations/PDB_REDO/${pdbId}`),
-        iedb: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/IEDB/Uniprot/${proteinId}`)),
+        iedb: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/IEDB/Uniprot/${proteinId}`)
+        ),
         pdbExperiment: getJSON(`${ebiBaseUrl}/pdbe/api/pdb/entry/experiment/${pdbId}`),
         pdbMolecules: getJSON(`${ebiBaseUrl}/pdbe/api/pdb/entry/molecules/${pdbId}`),
-        elmdbUniprot: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/elmdb/Uniprot/${proteinId}`)),
-        molprobity: getJSON(`${bioUrl}/compute/molprobity/${pdbId}`),
-        antigenic: onF(proteinId, proteinId => getJSON(`${ebiProteinsApiUrl}/antigen/${proteinId}`)),
-        mutagenesis: onF(proteinId, proteinId => getJSON(`${bioUrl}/api/annotations/biomuta/Uniprot/${proteinId}`)),
+        elmdbUniprot: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/elmdb/Uniprot/${proteinId}`)
+        ),
+        molprobity: getJSON(
+            `${ebiBaseUrl}/pdbe/api/validation/protein-ramachandran-sidechain-outliers/entry/${pdbId}`
+        ),
+        uniprotSegments: getJSON(`${ebiBaseUrl}/pdbe/api/mappings/uniprot_segments/${pdbId}`),
+        antigenic: onF(proteinId, proteinId =>
+            getJSON(`${ebiProteinsApiUrl}/antigen/${proteinId}`)
+        ),
+        mutagenesis: onF(proteinId, proteinId =>
+            getJSON(`${bioUrl}/api/annotations/biomuta/Uniprot/${proteinId}`)
+        ),
         ligands,
     };
 
