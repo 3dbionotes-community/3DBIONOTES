@@ -49,7 +49,7 @@ header {
 
 #cookiesConsent {
   position: fixed;
-  display: flex;
+  display: none;
   bottom: 0;
   left: 0;
   width: 100%;
@@ -226,6 +226,11 @@ header {
 }
 
 #mainFooter a {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+#mainFooter .btn-link {
   color: #ffffff;
   font-weight: 700;
 }
