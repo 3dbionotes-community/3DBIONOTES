@@ -10,12 +10,12 @@
           %p
             %strong An ELIXIR Recommended Interoperability Resource
             %br/
-            %a{:href => "https://drive.google.com/file/d/1mpHVIoblHdUw4zyu7jxdi-PDCQzB6C9Y/view?usp=sharing", :target => "_blank"} Terms of Use
+            %a{:href => "/ws/terms"} Terms of Use &amp; Privacy Policy
+            %br/
+            Contact:
+            %a{:href => "mailto:3dbionotes@cnb.csic.es"} 3dbionotes@cnb.csic.es
           %p
-            - if @twitter_buttons.include?(:both) || @twitter_buttons.include?(:bionotes)
-              %a{href: "https://twitter.com/3D_Bionotes", class: "twitter-follow-button", target: "_blank"} Follow @3D_Bionotes
-            - if @twitter_buttons.include?(:both) || @twitter_buttons.include?(:covidstructhub)
-              %a{href: "https://twitter.com/covidstructhub", class: "twitter-follow-button", target: "_blank"} Follow @covidstructhub
+            %button#cookieSettings.btn.btn-link{:type => "button"} Cookie settings
           .footerLinks
             %p
               %a{:href => "http://biocomputingunit.es"}> Biocomputing Unit
@@ -25,26 +25,6 @@
               %a{:href => "http://www.csic.es/en"} CSIC
 %div#cookiesConsent.container-fluid.align-items-center.justify-content-center
   %p.text-center.py-4.mb-0
-    This site does not use cookies to track users behaviour or keep any personal data. A minimal amount of data is recorded to provide usage statistics and to help us operate properly and improve services. By using the site you are agreeing to this as outlined in our
-    %a{:href => "https://drive.google.com/file/d/1mpHVIoblHdUw4zyu7jxdi-PDCQzB6C9Y/view?usp=sharing", :target => "_blank"}
-      Terms of Use
-    \.
-  %button#agreeCookies.btn.btn-info I agree
-
-:javascript
-  window.twttr = (function(d, s, id) {
-  var js, fjs = d.getElementsByTagName(s)[0],
-    t = window.twttr || {};
-  if (d.getElementById(id)) return t;
-  js = d.createElement(s);
-  js.id = id;
-  js.src = "https://platform.twitter.com/widgets.js";
-  fjs.parentNode.insertBefore(js, fjs);
-
-  t._e = [];
-  t.ready = function(f) {
-    t._e.push(f);
-  };
-
-  return t;
-  }(document, "script", "twitter-wjs"));
+    We use Google Analytics cookies to understand how this site is used and to improve it. These cookies are optional: they are only set with your consent, and rejecting them does not affect how the site works. You can change your choice at any time under "Cookie settings".
+  %button#acceptCookies.btn.btn-info{:type => "button"} Accept
+  %button#rejectCookies.btn.btn-info{:type => "button"} Reject

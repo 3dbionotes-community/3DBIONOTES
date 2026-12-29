@@ -1,24 +1,39 @@
 //= require jquery
-(function (window, document, element, src, name, a, m) {
-    window["GoogleAnalytics4Object"] = name;
-    (window[name] =
-        window[name] ||
-        function () {
-            (window.dataLayer = window.dataLayer || []).push(arguments);
-        })("js", new Date());
-    (a = document.createElement(element)),
-        (m = document.getElementsByTagName(element)[0]);
-    a.async = 1;
-    a.src = src;
-    m.parentNode.insertBefore(a, m);
-})(
-    window,
-    document,
-    "script",
-    "https://www.googletagmanager.com/gtag/js?id=G-BRPGRQ278S", // GA4 KEY CHANGE ALSO
-    "gtag"
-);
-gtag("config", "G-BRPGRQ278S"); // RINCHEN: G-1WTRK5CB7C / 3DBIONOTES: G-BRPGRQ278S
+var GA_ID = "G-BRPGRQ278S"; // RINCHEN: G-1WTRK5CB7C / 3DBIONOTES: G-BRPGRQ278S
+var CONSENT_COOKIE = "analytics_consent"; // "granted" or "denied"
+var CONSENT_DAYS = 180;
+
+// Does nothing until the user accepts, so the calls below never fail
+window.gtag = function () {};
+
+function loadAnalytics() {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+        window.dataLayer.push(arguments);
+    };
+    gtag("js", new Date());
+    gtag("config", GA_ID, {
+        cookie_domain: window.location.hostname, // not shared with other csic.es sites
+        cookie_expires: 13 * 30 * 24 * 60 * 60, // 13 months, in seconds
+        cookie_update: false, // do not extend it on every visit
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+    });
+    var script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(script);
+}
+
+function deleteAnalyticsCookies() {
+    var names = ["_ga", "_ga_" + GA_ID.replace("G-", "")];
+    var domains = ["", ";domain=" + window.location.hostname, ";domain=.csic.es"];
+    names.forEach(function (name) {
+        domains.forEach(function (domain) {
+            document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/" + domain;
+        });
+    });
+}
 
 var $j = jQuery.noConflict();
 
@@ -106,16 +121,33 @@ $j(document).ready(function () {
         return "";
     }
 
-    function hideCookiePolicyBanner() {
-        $j("#cookiesConsent").hide();
-    }
-    if (Boolean(getCookie("cookie_consent")) && JSON.parse(getCookie("cookie_consent"))) {
-        hideCookiePolicyBanner();
+        function toggleConsentBanner(visible) {
+        $j("#cookiesConsent").css("display", visible ? "flex" : "none");
     }
 
-    $j("#agreeCookies").click(function () {
-        setCookie("cookie_consent", JSON.stringify(true), 90);
-        hideCookiePolicyBanner();
+    var consent = getCookie(CONSENT_COOKIE);
+    if (consent === "granted") loadAnalytics();
+    else deleteAnalyticsCookies();
+    toggleConsentBanner(consent === "");
+
+    $j("#acceptCookies").click(function () {
+        setCookie(CONSENT_COOKIE, "granted", CONSENT_DAYS);
+        toggleConsentBanner(false);
+        if (consent !== "granted") loadAnalytics();
+        consent = "granted";
+    });
+
+    $j("#rejectCookies").click(function () {
+        var wasGranted = consent === "granted";
+        setCookie(CONSENT_COOKIE, "denied", CONSENT_DAYS);
+        deleteAnalyticsCookies();
+        consent = "denied";
+        toggleConsentBanner(false);
+        if (wasGranted) window.location.reload(); // stops the script already loaded
+    });
+
+    $j("#cookieSettings").click(function () {
+        toggleConsentBanner(true);
     });
 
 });
