@@ -27,6 +27,12 @@ import "./ModelSearch.css";
    query text change issues a query to the API.
 */
 
+// Structure upload disabled (Dec 2026). Before setting this to true:
+//  - Do not send /uploaded/<token> to Google Analytics: sendAnalytics includes the page URL.
+//  - Enable the upload routes in config/routes.rb.
+//  - Update the Terms of Use and the Privacy Policy, and the tooltip text below.
+const isUploadEnabled = false;
+
 export interface ModelSearchProps {
     title: string;
     onClose(): void;
@@ -133,10 +139,12 @@ export const ModelSearch: React.FC<ModelSearchProps> = React.memo(props => {
                     </div>
 
                     <ModelSearchFilterMenu modelTypeState={models} setModelTypeState={setModels} />
-                    <StyledButton className="model-search" onClick={openUploadWithAnalytics}>
-                        {i18n.t("Upload model")}
-                        <CloudUploadIcon fontSize="small" />
-                    </StyledButton>
+                    {isUploadEnabled && (
+                        <StyledButton className="model-search" onClick={openUploadWithAnalytics}>
+                            {i18n.t("Upload model")}
+                            <CloudUploadIcon fontSize="small" />
+                        </StyledButton>
+                    )}
                     {isUploadOpen && (
                         <ModelUpload
                             title={i18n.t("Upload your atomic structure")}
