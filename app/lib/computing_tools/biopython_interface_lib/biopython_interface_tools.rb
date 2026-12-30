@@ -6,6 +6,7 @@ module ComputingTools
       LocalScripts = Settings.GS_LocalScripts
 
       def runBiopythonInterface(pdbId_,path_)
+        raise ArgumentError, "Invalid identifier" unless [pdbId_, path_].compact.all? { |v| v.to_s.match?(/\A\w[\w.:\-]*\z/) }
         pdbId = pdbId_
         path = path_
         pdbId.gsub! "__","."
