@@ -204,8 +204,9 @@ Rails.application.routes.draw do
     scope '/annotations' do
       scope '/ppi' do
         get '/job/:job_id' => 'job_status#check_status'
-        post '/network' => 'annotations_ppi#getPOST'
-        post '/custom' => 'annotations_ppi#getComplexCustomData'
+        # Disabled: unused, and their body reaches shell commands without validation
+        # post '/network' => 'annotations_ppi#getPOST'
+        # post '/custom' => 'annotations_ppi#getComplexCustomData'
         scope '/variants' do
           scope '/:name' do
             get '/' => 'annotations_ppi#getComplexVariants'

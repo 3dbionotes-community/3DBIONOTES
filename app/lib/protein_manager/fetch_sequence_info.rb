@@ -7,6 +7,7 @@ module ProteinManager
     include InfoManager::SourceUniprotInfo::UniprotSites
 
     def fetchUniprotSequence(uniprotAc)
+      raise ArgumentError, "Invalid accession" unless uniprotAc.to_s.match?(/\A\w[\w.\-]*\z/)
       begin
         data = `/external/ncbi-blast/bin/blastdbcmd -entry #{uniprotAc} -db /external/db-blast/sprot/sprot`   
         if data.length == 0
